@@ -27,4 +27,7 @@ interface UserDao {
 
     @Query("SELECT * FROM users ORDER BY createdAt DESC")
     fun getAllUsers(): Flow<List<UserEntity>>
+
+    @Query("SELECT * FROM users WHERE role = 'STAFF'")
+    fun getStaffUsers(): Flow<List<UserEntity>>
 }

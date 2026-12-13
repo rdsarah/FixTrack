@@ -2,37 +2,62 @@ package com.example.fixtrack_final.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.fixtrack_final.database.entity.NotificationEntity
 import com.example.fixtrack_final.ui.components.FixTrackCard
 import com.example.fixtrack_final.ui.theme.DarkText
-import com.example.fixtrack_final.ui.theme.EspressoBrown
-import com.example.fixtrack_final.ui.theme.IvoryBackground
+import com.example.fixtrack_final.ui.theme.Espresso
+import com.example.fixtrack_final.ui.theme.Ivory
 import com.example.fixtrack_final.ui.theme.MutedText
 import com.example.fixtrack_final.ui.theme.WarmBeige
+import com.example.fixtrack_final.viewmodel.ResidentAlertsViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun ResidentAlertsScreen(
+    viewModel: ResidentAlertsViewModel,
     onRequestClick: (String) -> Unit
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+
     Scaffold(
-        containerColor = IvoryBackground
+        containerColor = Ivory
     ) { innerPadding ->
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Espresso)
+            }
+            return@Scaffold
+        }
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -45,7 +70,7 @@ fun ResidentAlertsScreen(
                     Text(
                         text = "Notifications",
                         style = MaterialTheme.typography.displayLarge.copy(
-                            color = EspressoBrown,
+                            color = Espresso,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -56,57 +81,44 @@ fun ResidentAlertsScreen(
                 }
             }
 
-            item {
-                Text(
-                    text = "Today",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = DarkText
+            if (uiState.notifications.isEmpty()) {
+                item {
+                    FixTrackCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "🔔",
+                                style = MaterialTheme.typography.displayLarge
+                            )
+                            Text(
+                                text = "No Notifications Yet",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = DarkText
+                                )
+                            )
+                            Text(
+                                text = "You'll be notified when your maintenance requests are updated by staff.",
+                                style = MaterialTheme.typography.bodySmall.copy(color = MutedText)
+                            )
+                        }
+                    }
+                }
+            } else {
+                items(uiState.notifications) { notification ->
+                    NotificationItemCard(
+                        notification = notification,
+                        onClick = {
+                            viewModel.markAsRead(notification.notificationId)
+                            onRequestClick(notification.requestId)
+                        }
                     )
-                )
-            }
-
-            item {
-                NotificationItemCard(
-                    title = "Work has started",
-                    requestInfo = "FT-1042 · Kitchen sink leaking",
-                    message = "Jordan Lee has started repairing your sink.",
-                    timestamp = "15 Nov 2026 · 9:00 AM",
-                    isNew = true,
-                    onClick = { onRequestClick("req_demo_001") }
-                )
-            }
-
-            item {
-                Text(
-                    text = "Earlier",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = DarkText
-                    )
-                )
-            }
-
-            item {
-                NotificationItemCard(
-                    title = "Technician assigned",
-                    requestInfo = "FT-1042 · Kitchen sink leaking",
-                    message = "Jordan Lee has been assigned to your request.",
-                    timestamp = "14 Nov 2026 · 11:30 AM",
-                    isNew = true,
-                    onClick = { onRequestClick("req_demo_001") }
-                )
-            }
-
-            item {
-                NotificationItemCard(
-                    title = "Repair completed",
-                    requestInfo = "FT-1035 · Bedroom door handle loose",
-                    message = "The door handle has been secured. Your request is complete.",
-                    timestamp = "09 Nov 2026 · 2:30 PM",
-                    isNew = false,
-                    onClick = { onRequestClick("req_demo_007") }
-                )
+                }
             }
         }
     }
@@ -114,13 +126,12 @@ fun ResidentAlertsScreen(
 
 @Composable
 private fun NotificationItemCard(
-    title: String,
-    requestInfo: String,
-    message: String,
-    timestamp: String,
-    isNew: Boolean,
+    notification: NotificationEntity,
     onClick: () -> Unit
 ) {
+    val formattedDate = SimpleDateFormat("dd MMM yyyy · hh:mm a", Locale.getDefault()).format(Date(notification.createdAt))
+    val shortId = if (notification.requestId.length > 8) "FT-${notification.requestId.take(4).uppercase()}" else "FT-${notification.requestId}"
+
     FixTrackCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -138,13 +149,13 @@ private fun NotificationItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "$title ›",
+                    text = "${notification.title} ›",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        color = EspressoBrown
+                        color = Espresso
                     )
                 )
-                if (isNew) {
+                if (!notification.isRead) {
                     Surface(
                         color = WarmBeige,
                         shape = RoundedCornerShape(4.dp)
@@ -153,7 +164,7 @@ private fun NotificationItemCard(
                             text = "New",
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelLarge.copy(
-                                color = EspressoBrown,
+                                color = Espresso,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -163,20 +174,12 @@ private fun NotificationItemCard(
             }
 
             Text(
-                text = requestInfo,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = DarkText
-                )
-            )
-
-            Text(
-                text = message,
+                text = "$shortId · ${notification.message}",
                 style = MaterialTheme.typography.bodyMedium.copy(color = DarkText)
             )
 
             Text(
-                text = timestamp,
+                text = formattedDate,
                 style = MaterialTheme.typography.bodySmall.copy(color = MutedText)
             )
         }

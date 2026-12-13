@@ -45,6 +45,63 @@ class FakeMaintenanceRequestDao : MaintenanceRequestDao {
         return flowOf(requestsList.filter { it.residentId == residentId })
     }
 
+    override fun getRequestsByAssignedStaff(staffId: String): Flow<List<MaintenanceRequestEntity>> {
+        return flowOf(requestsList.filter { it.assignedStaffId == staffId })
+    }
+
+    override fun getCompletedRequestsByStaff(staffId: String): Flow<List<MaintenanceRequestEntity>> {
+        return flowOf(requestsList.filter { it.assignedStaffId == staffId && it.status.equals("Completed", ignoreCase = true) })
+    }
+
+    override fun getActiveRequestsByStaff(staffId: String): Flow<List<MaintenanceRequestEntity>> {
+        return flowOf(requestsList.filter {
+            !it.status.equals("Completed", ignoreCase = true) &&
+            !it.status.equals("Cancelled", ignoreCase = true)
+        })
+    }
+
+    override fun getAllActiveRequests(): Flow<List<MaintenanceRequestEntity>> {
+        return flowOf(requestsList.filter {
+            !it.status.equals("Completed", ignoreCase = true) &&
+            !it.status.equals("Cancelled", ignoreCase = true)
+        })
+    }
+
+    override fun getAllCompletedRequests(): Flow<List<MaintenanceRequestEntity>> {
+        return flowOf(requestsList.filter { it.status.equals("Completed", ignoreCase = true) })
+    }
+
+    override suspend fun updateRequestStatus(requestId: String, status: String, updatedAt: Long): Int {
+        val index = requestsList.indexOfFirst { it.requestId == requestId }
+        if (index != -1) {
+            requestsList[index] = requestsList[index].copy(status = status, updatedAt = updatedAt)
+            return 1
+        }
+        return 0
+    }
+
+    override suspend fun updateCompletionDetails(
+        requestId: String,
+        status: String,
+        notes: String?,
+        summary: String?,
+        completedAt: Long,
+        updatedAt: Long
+    ): Int {
+        val index = requestsList.indexOfFirst { it.requestId == requestId }
+        if (index != -1) {
+            requestsList[index] = requestsList[index].copy(
+                status = status,
+                completionNotes = notes,
+                repairSummary = summary,
+                completedAt = completedAt,
+                updatedAt = updatedAt
+            )
+            return 1
+        }
+        return 0
+    }
+
     override fun getAllRequests(): Flow<List<MaintenanceRequestEntity>> {
         return flowOf(requestsList.toList())
     }

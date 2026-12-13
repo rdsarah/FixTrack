@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.fixtrack_final.ui.components.FixTrackCard
 import com.example.fixtrack_final.ui.components.OutlinedPrimaryButton
+import com.example.fixtrack_final.ui.components.PrimaryButton
 import com.example.fixtrack_final.ui.components.SecondaryButton
 import com.example.fixtrack_final.ui.theme.Beige
 import com.example.fixtrack_final.ui.theme.DarkText
@@ -37,6 +38,9 @@ import com.example.fixtrack_final.ui.theme.Ivory
 import com.example.fixtrack_final.ui.theme.MutedText
 import com.example.fixtrack_final.ui.theme.Taupe
 import com.example.fixtrack_final.viewmodel.RequestDetailViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun TrackRequestScreen(
@@ -88,6 +92,79 @@ fun TrackRequestScreen(
     }
 
     val formattedId = if (request.requestId.length > 8) "FT-${request.requestId.take(4).uppercase()}" else "FT-${request.requestId}"
+    val isCancelled = request.status.equals("Cancelled", ignoreCase = true)
+
+    if (isCancelled) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Ivory)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onNavigateBack) {
+                    Text(
+                        text = "‹ Track request",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            color = Espresso,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
+            }
+
+            Text(
+                text = "$formattedId · ${request.title}",
+                style = MaterialTheme.typography.titleMedium.copy(color = DarkText, fontWeight = FontWeight.Bold)
+            )
+
+            FixTrackCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StatusBadge(status = "Cancelled")
+
+                    Text(
+                        text = "This maintenance request has been cancelled.",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = DarkText
+                        )
+                    )
+
+                    val formattedDate = SimpleDateFormat("dd MMM yyyy • hh:mm a", Locale.getDefault()).format(Date(request.updatedAt))
+                    Text(
+                        text = "Cancellation Date: $formattedDate",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MutedText)
+                    )
+
+                    Text(
+                        text = "No further work will be performed on this issue. You can view the full details in read-only mode.",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = DarkText)
+                    )
+                }
+            }
+
+            PrimaryButton(
+                text = "View request details",
+                onClick = { onViewDetailsClick(request.requestId) }
+            )
+
+            SecondaryButton(
+                text = "Return to requests list",
+                onClick = onNavigateBack
+            )
+        }
+        return
+    }
 
     Column(
         modifier = Modifier

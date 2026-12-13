@@ -1,6 +1,7 @@
 package com.example.fixtrack_final.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -24,7 +25,13 @@ fun FixTrackNavGraph(
     authViewModel: AuthViewModel = hiltViewModel()
 ) {
     val isLoggedIn by authViewModel.isLoggedIn.collectAsState()
-    val startDestination = if (isLoggedIn) Screen.ResidentMain.route else Screen.Login.route
+    val userRole by authViewModel.userRole.collectAsState()
+
+    val startDestination = when {
+        isLoggedIn && userRole.equals("STAFF", ignoreCase = true) -> Screen.StaffMain.route
+        isLoggedIn -> Screen.ResidentMain.route
+        else -> Screen.Login.route
+    }
 
     NavHost(
         navController = navController,
@@ -33,37 +40,65 @@ fun FixTrackNavGraph(
     ) {
         composable(Screen.Login.route) {
             val loginViewModel: LoginViewModel = hiltViewModel()
-            LoginScreen(
-                viewModel = loginViewModel,
-                onNavigateToRegister = {
-                    navController.navigate(Screen.Register.route)
-                },
-                onNavigateToStaffLogin = {
-                    navController.navigate(Screen.StaffLogin.route)
-                },
-                onLoginSuccess = {
+            if (isLoggedIn && userRole.equals("RESIDENT", ignoreCase = true)) {
+                LaunchedEffect(Unit) {
                     navController.navigate(Screen.ResidentMain.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 }
-            )
+            } else if (isLoggedIn && userRole.equals("STAFF", ignoreCase = true)) {
+                LaunchedEffect(Unit) {
+                    navController.navigate(Screen.StaffMain.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                }
+            } else {
+                LoginScreen(
+                    viewModel = loginViewModel,
+                    onNavigateToRegister = {
+                        navController.navigate(Screen.Register.route)
+                    },
+                    onNavigateToStaffLogin = {
+                        navController.navigate(Screen.StaffLogin.route)
+                    },
+                    onLoginSuccess = {
+                        navController.navigate(Screen.ResidentMain.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
         }
 
         composable(Screen.StaffLogin.route) {
             val loginViewModel: LoginViewModel = hiltViewModel()
-            StaffLoginScreen(
-                viewModel = loginViewModel,
-                onNavigateToResidentLogin = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.StaffLogin.route) { inclusive = true }
-                    }
-                },
-                onLoginSuccess = {
+            if (isLoggedIn && userRole.equals("STAFF", ignoreCase = true)) {
+                LaunchedEffect(Unit) {
                     navController.navigate(Screen.StaffMain.route) {
                         popUpTo(Screen.StaffLogin.route) { inclusive = true }
                     }
                 }
-            )
+            } else if (isLoggedIn && userRole.equals("RESIDENT", ignoreCase = true)) {
+                LaunchedEffect(Unit) {
+                    navController.navigate(Screen.ResidentMain.route) {
+                        popUpTo(Screen.StaffLogin.route) { inclusive = true }
+                    }
+                }
+            } else {
+                StaffLoginScreen(
+                    viewModel = loginViewModel,
+                    onNavigateToResidentLogin = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.StaffLogin.route) { inclusive = true }
+                        }
+                    },
+                    onLoginSuccess = {
+                        navController.navigate(Screen.StaffMain.route) {
+                            popUpTo(Screen.StaffLogin.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
         }
 
         composable(Screen.Register.route) {
@@ -79,25 +114,43 @@ fun FixTrackNavGraph(
         }
 
         composable(Screen.ResidentMain.route) {
-            ResidentMainContainerScreen(
-                authViewModel = authViewModel,
-                onLogout = {
-                    navController.navigate(Screen.Login.route) {
+            if (isLoggedIn && userRole.equals("STAFF", ignoreCase = true)) {
+                // Guard: Staff cannot access Resident Main -> redirect to Staff Main
+                LaunchedEffect(Unit) {
+                    navController.navigate(Screen.StaffMain.route) {
                         popUpTo(Screen.ResidentMain.route) { inclusive = true }
                     }
                 }
-            )
+            } else {
+                ResidentMainContainerScreen(
+                    authViewModel = authViewModel,
+                    onLogout = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.ResidentMain.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
         }
 
         composable(Screen.StaffMain.route) {
-            StaffMainContainerScreen(
-                authViewModel = authViewModel,
-                onLogout = {
-                    navController.navigate(Screen.StaffLogin.route) {
+            if (isLoggedIn && userRole.equals("RESIDENT", ignoreCase = true)) {
+                // Guard: Resident cannot access Staff Main -> redirect to Resident Main
+                LaunchedEffect(Unit) {
+                    navController.navigate(Screen.ResidentMain.route) {
                         popUpTo(Screen.StaffMain.route) { inclusive = true }
                     }
                 }
-            )
+            } else {
+                StaffMainContainerScreen(
+                    authViewModel = authViewModel,
+                    onLogout = {
+                        navController.navigate(Screen.StaffLogin.route) {
+                            popUpTo(Screen.StaffMain.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
         }
     }
 }

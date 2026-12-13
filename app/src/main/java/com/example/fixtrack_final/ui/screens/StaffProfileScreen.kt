@@ -2,7 +2,6 @@ package com.example.fixtrack_final.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,9 @@ fun StaffProfileScreen(
     authViewModel: AuthViewModel,
     onLogout: () -> Unit
 ) {
+    val currentUserId by authViewModel.currentUserId.collectAsState()
+    val currentUserEmail by authViewModel.currentUserEmail.collectAsState()
+
     Scaffold(
         containerColor = Ivory
     ) { innerPadding ->
@@ -59,7 +63,7 @@ fun StaffProfileScreen(
                 )
 
                 Text(
-                    text = "Maintenance technician · Staff ID ST-014",
+                    text = "Maintenance technician · Staff ID ${currentUserId?.take(8) ?: "ST-014"}",
                     style = MaterialTheme.typography.bodyMedium.copy(color = MutedText)
                 )
 
@@ -80,8 +84,8 @@ fun StaffProfileScreen(
                         )
 
                         ProfileItem(label = "Full name", value = "Alex Morgan")
-                        ProfileItem(label = "Email", value = "alex.morgan@fixtrack.com")
-                        ProfileItem(label = "Phone number", value = "+1 555 010 014")
+                        ProfileItem(label = "Email", value = currentUserEmail ?: "staff@fixtrack.com")
+                        ProfileItem(label = "Role", value = "Maintenance Staff")
                     }
                 }
 

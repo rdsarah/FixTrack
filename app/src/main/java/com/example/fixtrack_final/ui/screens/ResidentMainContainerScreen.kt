@@ -21,6 +21,7 @@ import com.example.fixtrack_final.viewmodel.DashboardViewModel
 import com.example.fixtrack_final.viewmodel.NewRequestViewModel
 import com.example.fixtrack_final.viewmodel.RequestDetailViewModel
 import com.example.fixtrack_final.viewmodel.RequestsViewModel
+import com.example.fixtrack_final.viewmodel.ResidentAlertsViewModel
 
 @Composable
 fun ResidentMainContainerScreen(
@@ -91,7 +92,9 @@ fun ResidentMainContainerScreen(
             }
 
             composable(Screen.ResidentAlerts.route) {
+                val alertsViewModel: ResidentAlertsViewModel = hiltViewModel()
                 ResidentAlertsScreen(
+                    viewModel = alertsViewModel,
                     onRequestClick = { requestId ->
                         bottomNavController.navigate(Screen.RequestDetail.createRoute(requestId))
                     }

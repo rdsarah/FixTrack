@@ -77,8 +77,24 @@ class RequestsAndDetailViewModelTest {
             )
         )
 
+        requestDao.insertRequest(
+            MaintenanceRequestEntity(
+                requestId = "req_4",
+                residentId = "resident_1",
+                title = "Cancelled Tap Repair",
+                description = "Fixed by resident",
+                category = "Plumbing",
+                property = "Grand Horizon",
+                building = "A",
+                floor = "1",
+                apartment = "101",
+                priority = "Low",
+                status = "Cancelled"
+            )
+        )
+
         val allRequests = requestDao.getRequestsByResident("resident_1").first()
-        assertEquals(3, allRequests.size)
+        assertEquals(4, allRequests.size)
 
         val submittedRequests = allRequests.filter { it.status.equals("Submitted", ignoreCase = true) }
         assertEquals(1, submittedRequests.size)
@@ -91,6 +107,10 @@ class RequestsAndDetailViewModelTest {
         val completedRequests = allRequests.filter { it.status.equals("Completed", ignoreCase = true) }
         assertEquals(1, completedRequests.size)
         assertEquals("Door Handle Fixed", completedRequests[0].title)
+
+        val cancelledRequests = allRequests.filter { it.status.equals("Cancelled", ignoreCase = true) }
+        assertEquals(1, cancelledRequests.size)
+        assertEquals("Cancelled Tap Repair", cancelledRequests[0].title)
     }
 
     @Test

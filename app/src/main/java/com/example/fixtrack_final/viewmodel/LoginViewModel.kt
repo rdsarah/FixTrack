@@ -3,6 +3,7 @@ package com.example.fixtrack_final.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.fixtrack_final.data.UserPreferencesRepository
+import com.example.fixtrack_final.repository.PropertyRepository
 import com.example.fixtrack_final.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +16,8 @@ import javax.inject.Inject
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val userRepository: UserRepository,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val propertyRepository: PropertyRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -33,7 +35,7 @@ class LoginViewModel @Inject constructor(
         _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
-    fun login() {
+    fun login(requiredRole: String = "RESIDENT") {
         val state = _uiState.value
         val email = state.email.trim()
         val password = state.password.trim()
@@ -50,10 +52,12 @@ class LoginViewModel @Inject constructor(
         _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
 
         viewModelScope.launch {
-            val result = userRepository.authenticateUser(email, password)
+            propertyRepository.seedSampleDataIfEmpty()
+
+            val result = userRepository.authenticateUser(email, password, requiredRole)
             result.fold(
                 onSuccess = { user ->
-                    userPreferencesRepository.saveUserSession(user.userId, user.email)
+                    userPreferencesRepository.saveUserSession(user.userId, user.email, user.role)
                     _uiState.update { it.copy(isLoading = false, isSuccess = true) }
                 },
                 onFailure = { exception ->

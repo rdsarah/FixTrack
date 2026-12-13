@@ -45,6 +45,10 @@ class FakeUserDao : UserDao {
     override fun getAllUsers(): Flow<List<UserEntity>> {
         return flowOf(usersMap.values.toList())
     }
+
+    override fun getStaffUsers(): Flow<List<UserEntity>> {
+        return flowOf(usersMap.values.filter { it.role.equals("STAFF", ignoreCase = true) })
+    }
 }
 
 class UserRegistrationAndLoginTest {
@@ -143,5 +147,42 @@ class UserRegistrationAndLoginTest {
 
         val authResult = userRepository.authenticateUser("bob@example.com", "WrongPassword")
         assertTrue(authResult.isFailure)
+    }
+
+    @Test
+    fun authenticateUser_staffCredentialsWithStaffRole_succeeds() = runBlocking {
+        userDao.insertUser(
+            UserEntity(
+                userId = "staff_001",
+                fullName = "Staff Tech",
+                email = "staff.tech@example.com",
+                phoneNumber = "+1 555-0999",
+                passwordHash = passwordHasher.hashPassword("StaffPass123!"),
+                role = "STAFF"
+            )
+        )
+
+        val authResult = userRepository.authenticateUser("staff.tech@example.com", "StaffPass123!", requiredRole = "STAFF")
+        assertTrue(authResult.isSuccess)
+        assertEquals("Staff Tech", authResult.getOrNull()?.fullName)
+        assertEquals("STAFF", authResult.getOrNull()?.role)
+    }
+
+    @Test
+    fun authenticateUser_residentAttemptingStaffLogin_failsWithRoleError() = runBlocking {
+        userRepository.registerUser(
+            fullName = "Resident User",
+            email = "resident.user@example.com",
+            phoneNumber = "+1 555-0888",
+            passwordRaw = "ResidentPass123!",
+            propertyId = "prop_1",
+            buildingId = "bldg_1a",
+            floorId = "floor_1a_1",
+            apartmentId = "apt_101"
+        )
+
+        val authResult = userRepository.authenticateUser("resident.user@example.com", "ResidentPass123!", requiredRole = "STAFF")
+        assertTrue(authResult.isFailure)
+        assertTrue(authResult.exceptionOrNull()?.message?.contains("Access denied") == true)
     }
 }

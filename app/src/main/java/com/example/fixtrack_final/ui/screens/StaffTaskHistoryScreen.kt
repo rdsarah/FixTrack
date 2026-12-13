@@ -1,8 +1,10 @@
 package com.example.fixtrack_final.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,16 +21,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.fixtrack_final.database.entity.MaintenanceRequestEntity
 import com.example.fixtrack_final.ui.components.FixTrackCard
 import com.example.fixtrack_final.ui.theme.DarkText
 import com.example.fixtrack_final.ui.theme.Espresso
 import com.example.fixtrack_final.ui.theme.Ivory
+import com.example.fixtrack_final.ui.theme.Mocha
 import com.example.fixtrack_final.ui.theme.MutedText
-import com.example.fixtrack_final.viewmodel.StaffDashboardViewModel
+import com.example.fixtrack_final.viewmodel.StaffHistoryViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun StaffTaskHistoryScreen(
-    viewModel: StaffDashboardViewModel,
+    viewModel: StaffHistoryViewModel,
     onTaskClick: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -45,14 +52,14 @@ fun StaffTaskHistoryScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Task history",
+                    text = "Completed work records",
                     style = MaterialTheme.typography.displayLarge.copy(
                         color = Espresso,
                         fontWeight = FontWeight.Bold
                     )
                 )
                 Text(
-                    text = "Previously handled tasks · newest first",
+                    text = "History of completed repairs · newest first",
                     style = MaterialTheme.typography.bodyMedium.copy(color = MutedText)
                 )
             }
@@ -64,12 +71,12 @@ fun StaffTaskHistoryScreen(
                 ) {
                     CircularProgressIndicator(color = Espresso)
                 }
-            } else if (uiState.recentTasks.isEmpty()) {
+            } else if (uiState.completedTasks.isEmpty()) {
                 FixTrackCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(24.dp),
+                            .padding(32.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -78,11 +85,15 @@ fun StaffTaskHistoryScreen(
                             style = MaterialTheme.typography.displayLarge
                         )
                         Text(
-                            text = "No History Records",
+                            text = "No Completed Tasks Yet",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = DarkText
                             )
+                        )
+                        Text(
+                            text = "Tasks you finish will appear here.",
+                            style = MaterialTheme.typography.bodySmall.copy(color = MutedText)
                         )
                     }
                 }
@@ -90,13 +101,81 @@ fun StaffTaskHistoryScreen(
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(uiState.recentTasks) { task ->
-                        StaffTaskCardItem(
+                    items(uiState.completedTasks) { task ->
+                        StaffCompletedTaskCardItem(
                             task = task,
                             onClick = { onTaskClick(task.requestId) }
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun StaffCompletedTaskCardItem(
+    task: MaintenanceRequestEntity,
+    onClick: () -> Unit
+) {
+    val formattedId = if (task.requestId.length > 8) "FT-${task.requestId.take(4).uppercase()}" else "FT-${task.requestId}"
+    val completionTimestamp = task.completedAt ?: task.updatedAt
+    val formattedDate = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(completionTimestamp))
+
+    FixTrackCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "$formattedId · Completed",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = Mocha,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                StaffStatusBadge(status = "Completed")
+            }
+
+            Text(
+                text = task.title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = DarkText
+                )
+            )
+
+            Text(
+                text = "${task.building} · Unit ${task.apartment} · ${task.category}",
+                style = MaterialTheme.typography.bodyMedium.copy(color = DarkText)
+            )
+
+            Text(
+                text = "Completed on: $formattedDate",
+                style = MaterialTheme.typography.bodySmall.copy(color = MutedText)
+            )
+
+            if (!task.repairSummary.isNullOrBlank()) {
+                Text(
+                    text = "Summary: ${task.repairSummary}",
+                    style = MaterialTheme.typography.bodyMedium.copy(color = Espresso, fontWeight = FontWeight.Medium)
+                )
+            } else if (!task.completionNotes.isNullOrBlank()) {
+                Text(
+                    text = "Notes: ${task.completionNotes}",
+                    style = MaterialTheme.typography.bodyMedium.copy(color = Espresso, fontWeight = FontWeight.Medium)
+                )
             }
         }
     }

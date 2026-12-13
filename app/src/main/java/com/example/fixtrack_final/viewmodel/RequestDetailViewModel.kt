@@ -42,6 +42,61 @@ class RequestDetailViewModel @Inject constructor(
         }
     }
 
+    fun updateStatus(newStatus: String, onResult: (Boolean) -> Unit = {}) {
+        val currentRequest = _uiState.value.request ?: run {
+            onResult(false)
+            return
+        }
+
+        viewModelScope.launch {
+            val result = repository.updateRequestStatus(currentRequest.requestId, newStatus)
+            if (result.isSuccess) {
+                _uiState.update { it.copy(request = currentRequest.copy(status = newStatus)) }
+                onResult(true)
+            } else {
+                onResult(false)
+            }
+        }
+    }
+
+    fun completeTask(
+        notes: String,
+        summary: String,
+        onResult: (Boolean) -> Unit = {}
+    ) {
+        val currentRequest = _uiState.value.request ?: run {
+            onResult(false)
+            return
+        }
+
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val result = repository.saveCompletionDetails(
+                requestId = currentRequest.requestId,
+                status = "Completed",
+                notes = notes,
+                summary = summary,
+                completedAt = now
+            )
+
+            if (result.isSuccess) {
+                _uiState.update {
+                    it.copy(
+                        request = currentRequest.copy(
+                            status = "Completed",
+                            completionNotes = notes,
+                            repairSummary = summary,
+                            completedAt = now
+                        )
+                    )
+                }
+                onResult(true)
+            } else {
+                onResult(false)
+            }
+        }
+    }
+
     fun cancelRequest(reason: String? = null, onResult: (Boolean) -> Unit = {}) {
         val currentRequest = _uiState.value.request ?: run {
             onResult(false)

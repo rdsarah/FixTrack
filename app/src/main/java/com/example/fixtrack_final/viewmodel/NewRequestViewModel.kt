@@ -34,6 +34,14 @@ class NewRequestViewModel @Inject constructor(
         loadInitialData()
     }
 
+    private fun logDebug(tag: String, message: String) {
+        try {
+            android.util.Log.d(tag, message)
+        } catch (_: Throwable) {
+            println("[$tag] $message")
+        }
+    }
+
     private fun loadInitialData() {
         viewModelScope.launch {
             propertyRepository.seedSampleDataIfEmpty()
@@ -121,6 +129,11 @@ class NewRequestViewModel @Inject constructor(
 
         viewModelScope.launch {
             val userId = userPreferencesRepository.userIdFlow.firstOrNull()
+            logDebug(
+                "FIXTRACK_DEBUG",
+                "NewRequestViewModel.submitRequest(): userId='$userId', title='${state.title}', category='${state.category}', priority='${state.priority}'"
+            )
+
             if (userId.isNullOrEmpty()) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Session expired. Please log in.") }
                 return@launch
@@ -152,10 +165,18 @@ class NewRequestViewModel @Inject constructor(
             )
 
             result.fold(
-                onSuccess = {
+                onSuccess = { req ->
+                    logDebug(
+                        "FIXTRACK_DEBUG",
+                        "NewRequestViewModel.submitRequest() SUCCESS: requestId=${req.requestId}, assignedStaffId=${req.assignedStaffId}"
+                    )
                     _uiState.update { it.copy(isLoading = false, isSuccess = true) }
                 },
                 onFailure = { exception ->
+                    logDebug(
+                        "FIXTRACK_DEBUG",
+                        "NewRequestViewModel.submitRequest() FAILURE: ${exception.message}"
+                    )
                     _uiState.update {
                         it.copy(
                             isLoading = false,

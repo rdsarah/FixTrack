@@ -94,7 +94,8 @@ fun ResidentRequestsScreen(
                 RequestFilter.ALL to "All (${uiState.allRequests.size})",
                 RequestFilter.SUBMITTED to "Submitted",
                 RequestFilter.IN_PROGRESS to "In Progress",
-                RequestFilter.COMPLETED to "Completed"
+                RequestFilter.COMPLETED to "Completed",
+                RequestFilter.CANCELLED to "Cancelled"
             )
 
             items(filterOptions) { (filter, label) ->

@@ -22,6 +22,13 @@ class AuthViewModel @Inject constructor(
             initialValue = false
         )
 
+    val userRole: StateFlow<String> = userPreferencesRepository.userRoleFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = "RESIDENT"
+        )
+
     val currentUserId: StateFlow<String?> = userPreferencesRepository.userIdFlow
         .stateIn(
             scope = viewModelScope,

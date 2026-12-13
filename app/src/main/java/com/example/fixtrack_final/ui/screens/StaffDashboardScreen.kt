@@ -35,6 +35,9 @@ import com.example.fixtrack_final.ui.theme.Mocha
 import com.example.fixtrack_final.ui.theme.MutedText
 import com.example.fixtrack_final.ui.theme.Taupe
 import com.example.fixtrack_final.viewmodel.StaffDashboardViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun StaffDashboardScreen(
@@ -60,6 +63,7 @@ fun StaffDashboardScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        // Welcome Header
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -77,12 +81,13 @@ fun StaffDashboardScreen(
                     )
                 )
                 Text(
-                    text = "${uiState.propertyName} · 02 Dec 2026",
+                    text = "Here's your maintenance overview.",
                     style = MaterialTheme.typography.bodyMedium.copy(color = MutedText)
                 )
             }
         }
 
+        // Workload Statistics Cards
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -90,13 +95,13 @@ fun StaffDashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     MetricBox(
-                        count = uiState.assignedTasksCount,
-                        label = "Assigned tasks",
+                        count = uiState.totalAssignedCount,
+                        label = "Total assigned",
                         modifier = Modifier.weight(1f)
                     )
                     MetricBox(
                         count = uiState.pendingTasksCount,
-                        label = "Pending tasks",
+                        label = "Pending",
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -111,6 +116,11 @@ fun StaffDashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
                     MetricBox(
+                        count = uiState.onHoldCount,
+                        label = "On hold",
+                        modifier = Modifier.weight(1f)
+                    )
+                    MetricBox(
                         count = uiState.completedCount,
                         label = "Completed",
                         modifier = Modifier.weight(1f)
@@ -119,19 +129,26 @@ fun StaffDashboardScreen(
             }
         }
 
+        // Recent Activity Previews (Max 3 records)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Recent assignments",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = DarkText
+                Column {
+                    Text(
+                        text = "Recent activity",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = DarkText
+                        )
                     )
-                )
+                    Text(
+                        text = "Last 3 updated tasks",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MutedText)
+                    )
+                }
                 TextButton(onClick = onViewAllTasksClick) {
                     Text(
                         text = "View all",
@@ -144,17 +161,37 @@ fun StaffDashboardScreen(
             }
         }
 
-        items(uiState.recentTasks) { task ->
-            StaffTaskCardItem(
-                task = task,
-                onClick = { onTaskClick(task.requestId) }
-            )
+        if (uiState.recentActivity.isEmpty()) {
+            item {
+                FixTrackCard(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No recent task activity",
+                            style = MaterialTheme.typography.bodyMedium.copy(color = MutedText)
+                        )
+                    }
+                }
+            }
+        } else {
+            items(uiState.recentActivity) { task ->
+                RecentActivityPreviewItem(
+                    task = task,
+                    onClick = { onTaskClick(task.requestId) }
+                )
+            }
         }
 
+        // Quick Access Button to view active tasks
         item {
             PrimaryButton(
-                text = "View all assigned tasks",
-                onClick = onViewAllTasksClick
+                text = "View all active tasks",
+                onClick = onViewAllTasksClick,
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
     }
@@ -170,7 +207,7 @@ private fun MetricBox(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
@@ -178,70 +215,82 @@ private fun MetricBox(
                 style = MaterialTheme.typography.displayLarge.copy(
                     fontWeight = FontWeight.Bold,
                     color = Espresso,
-                    fontSize = 26.sp
+                    fontSize = 24.sp
                 )
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodySmall.copy(color = MutedText)
+                style = MaterialTheme.typography.bodySmall.copy(color = MutedText, fontSize = 11.sp)
             )
         }
     }
 }
 
 @Composable
-fun StaffTaskCardItem(
+fun RecentActivityPreviewItem(
     task: MaintenanceRequestEntity,
     onClick: () -> Unit
 ) {
     val formattedId = if (task.requestId.length > 8) "FT-${task.requestId.take(4).uppercase()}" else "FT-${task.requestId}"
+    val formattedDate = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(task.updatedAt))
 
     FixTrackCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = formattedId,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = Mocha,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                    Text(
+                        text = "· $formattedDate",
+                        style = MaterialTheme.typography.bodySmall.copy(color = MutedText)
+                    )
+                }
+
                 Text(
-                    text = "$formattedId · ${task.priority} priority",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = Mocha,
-                        fontWeight = FontWeight.Bold
+                    text = task.title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = DarkText,
+                        fontSize = 15.sp
                     )
                 )
-                StaffStatusBadge(status = task.status)
+
+                Text(
+                    text = "${task.building} · Unit ${task.apartment}",
+                    style = MaterialTheme.typography.bodySmall.copy(color = MutedText)
+                )
             }
 
-            Text(
-                text = task.title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = DarkText
-                )
-            )
-
-            Text(
-                text = "${task.building} · Unit ${task.apartment} · ${task.category}",
-                style = MaterialTheme.typography.bodyMedium.copy(color = MutedText)
-            )
+            StaffStatusBadge(status = task.status)
         }
     }
 }
 
 @Composable
 fun StaffStatusBadge(status: String) {
-    val (backgroundColor, textColor) = when (status.uppercase(java.util.Locale.getDefault())) {
-        "PENDING ACKNOWLEDGMENT", "SUBMITTED" -> Beige to Espresso
+    val (backgroundColor, textColor) = when (status.uppercase(Locale.getDefault())) {
+        "PENDING ACKNOWLEDGMENT", "SUBMITTED", "PENDING" -> Beige to Espresso
         "IN_PROGRESS", "IN PROGRESS", "ASSIGNED" -> Taupe to DarkText
         "ON_HOLD", "ON HOLD" -> Color(0xFFFFF3E0) to Color(0xFFE65100)
         "COMPLETED" -> Color(0xFFE8F5E9) to Color(0xFF2E7D32)

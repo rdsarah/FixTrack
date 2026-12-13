@@ -50,8 +50,7 @@ fun StaffUpdateStatusScreen(
     }
 
     val task = uiState.request
-    var onHoldReason by remember { mutableStateOf("Awaiting replacement tap cartridge") }
-    var nextActionDate by remember { mutableStateOf("03 Dec 2026") }
+    var onHoldReason by remember { mutableStateOf("Awaiting replacement parts") }
 
     Scaffold(
         containerColor = Ivory
@@ -119,6 +118,7 @@ fun StaffUpdateStatusScreen(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = DarkText)
             )
 
+            // Step 1: Acknowledge assignment
             FixTrackCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
@@ -131,7 +131,11 @@ fun StaffUpdateStatusScreen(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Espresso)
                     )
                     OutlinedButton(
-                        onClick = {},
+                        onClick = {
+                            viewModel.updateStatus("In Progress") { success ->
+                                if (success) onNavigateBack()
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Acknowledge assignment", color = Espresso)
@@ -139,6 +143,7 @@ fun StaffUpdateStatusScreen(
                 }
             }
 
+            // Step 2: Start work
             FixTrackCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
@@ -151,7 +156,11 @@ fun StaffUpdateStatusScreen(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = Espresso)
                     )
                     OutlinedButton(
-                        onClick = {},
+                        onClick = {
+                            viewModel.updateStatus("In Progress") { success ->
+                                if (success) onNavigateBack()
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Start work", color = Espresso)
@@ -159,6 +168,7 @@ fun StaffUpdateStatusScreen(
                 }
             }
 
+            // Step 3: Pause work (On Hold)
             FixTrackCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
@@ -178,20 +188,18 @@ fun StaffUpdateStatusScreen(
                         placeholder = "e.g., Awaiting replacement parts"
                     )
 
-                    FixTrackTextField(
-                        value = nextActionDate,
-                        onValueChange = { nextActionDate = it },
-                        label = "Next-action date",
-                        placeholder = "DD MMM YYYY"
-                    )
-
                     PrimaryButton(
-                        text = "Save On Hold reason & date",
-                        onClick = {}
+                        text = "Set status to On Hold",
+                        onClick = {
+                            viewModel.updateStatus("On Hold") { success ->
+                                if (success) onNavigateBack()
+                            }
+                        }
                     )
                 }
             }
 
+            // Step 4: Proceed to Complete
             FixTrackCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier

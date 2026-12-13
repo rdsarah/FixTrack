@@ -13,14 +13,24 @@ import androidx.room.PrimaryKey
             parentColumns = ["userId"],
             childColumns = ["residentId"],
             onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = UserEntity::class,
+            parentColumns = ["userId"],
+            childColumns = ["assignedStaffId"],
+            onDelete = ForeignKey.SET_NULL
         )
     ],
-    indices = [Index(value = ["residentId"])]
+    indices = [
+        Index(value = ["residentId"]),
+        Index(value = ["assignedStaffId"])
+    ]
 )
 data class MaintenanceRequestEntity(
     @field:PrimaryKey
     val requestId: String,
     val residentId: String,
+    val assignedStaffId: String? = null,
     val title: String,
     val description: String,
     val category: String,
@@ -31,6 +41,9 @@ data class MaintenanceRequestEntity(
     val priority: String,
     val status: String,
     val photoUri: String? = null,
+    val completionNotes: String? = null,
+    val repairSummary: String? = null,
+    val completedAt: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

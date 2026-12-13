@@ -167,7 +167,7 @@ fun StaffLoginScreen(
                         } else {
                             PrimaryButton(
                                 text = "Sign in",
-                                onClick = { viewModel.login() }
+                                onClick = { viewModel.login(requiredRole = "STAFF") }
                             )
                         }
                     }

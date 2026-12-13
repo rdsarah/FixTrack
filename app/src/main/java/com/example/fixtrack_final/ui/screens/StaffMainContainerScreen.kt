@@ -19,6 +19,8 @@ import com.example.fixtrack_final.ui.theme.Ivory
 import com.example.fixtrack_final.viewmodel.AuthViewModel
 import com.example.fixtrack_final.viewmodel.RequestDetailViewModel
 import com.example.fixtrack_final.viewmodel.StaffDashboardViewModel
+import com.example.fixtrack_final.viewmodel.StaffHistoryViewModel
+import com.example.fixtrack_final.viewmodel.StaffTasksViewModel
 
 @Composable
 fun StaffMainContainerScreen(
@@ -29,6 +31,8 @@ fun StaffMainContainerScreen(
     val navBackStackEntry by bottomNavController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: Screen.StaffDashboard.route
     val staffDashboardViewModel: StaffDashboardViewModel = hiltViewModel()
+    val staffTasksViewModel: StaffTasksViewModel = hiltViewModel()
+    val staffHistoryViewModel: StaffHistoryViewModel = hiltViewModel()
 
     val showBottomBar = currentRoute in listOf(
         Screen.StaffDashboard.route,
@@ -47,10 +51,10 @@ fun StaffMainContainerScreen(
                         if (currentRoute != screen.route) {
                             bottomNavController.navigate(screen.route) {
                                 popUpTo(bottomNavController.graph.findStartDestination().id) {
-                                    saveState = true
+                                    saveState = (screen.route != Screen.StaffDashboard.route)
                                 }
                                 launchSingleTop = true
-                                restoreState = true
+                                restoreState = (screen.route != Screen.StaffDashboard.route)
                             }
                         }
                     }
@@ -67,7 +71,13 @@ fun StaffMainContainerScreen(
                 StaffDashboardScreen(
                     viewModel = staffDashboardViewModel,
                     onViewAllTasksClick = {
-                        bottomNavController.navigate(Screen.StaffTasks.route)
+                        bottomNavController.navigate(Screen.StaffTasks.route) {
+                            popUpTo(bottomNavController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     },
                     onTaskClick = { requestId ->
                         bottomNavController.navigate(Screen.StaffTaskDetail.createRoute(requestId))
@@ -77,7 +87,7 @@ fun StaffMainContainerScreen(
 
             composable(Screen.StaffTasks.route) {
                 StaffTasksScreen(
-                    viewModel = staffDashboardViewModel,
+                    viewModel = staffTasksViewModel,
                     onTaskClick = { requestId ->
                         bottomNavController.navigate(Screen.StaffTaskDetail.createRoute(requestId))
                     }
@@ -86,7 +96,7 @@ fun StaffMainContainerScreen(
 
             composable(Screen.StaffTaskHistory.route) {
                 StaffTaskHistoryScreen(
-                    viewModel = staffDashboardViewModel,
+                    viewModel = staffHistoryViewModel,
                     onTaskClick = { requestId ->
                         bottomNavController.navigate(Screen.StaffTaskDetail.createRoute(requestId))
                     }
@@ -144,7 +154,10 @@ fun StaffMainContainerScreen(
                     onNavigateBack = { bottomNavController.popBackStack() },
                     onTaskCompleted = {
                         bottomNavController.navigate(Screen.StaffTasks.route) {
-                            popUpTo(Screen.StaffDashboard.route)
+                            popUpTo(bottomNavController.graph.findStartDestination().id) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
                         }
                     }
                 )

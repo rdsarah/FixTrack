@@ -287,10 +287,11 @@ fun RequestCardItem(
 @Composable
 fun StatusBadge(status: String) {
     val (backgroundColor, textColor) = when (status.uppercase(Locale.getDefault())) {
-        "SUBMITTED", "PENDING" -> Beige to Espresso
+        "SUBMITTED", "PENDING", "PENDING ACKNOWLEDGMENT" -> Beige to Espresso
         "IN_PROGRESS", "IN PROGRESS", "ASSIGNED" -> Taupe to DarkText
         "UNDER_REVIEW", "UNDER REVIEW", "ON_HOLD", "ON HOLD" -> Color(0xFFFFF3E0) to Color(0xFFE65100)
         "COMPLETED" -> Color(0xFFE8F5E9) to Color(0xFF2E7D32)
+        "CANCELLED" -> Color(0xFFFFEBEE) to Color(0xFFC62828)
         else -> Taupe to DarkText
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.fixtrack_final.ui.components.FixTrackCard
@@ -97,8 +98,12 @@ fun RequestDetailScreen(
     }
 
     val statusUpper = request.status.uppercase(Locale.getDefault())
-    val canDirectlyCancel = statusUpper in listOf("SUBMITTED", "PENDING", "UNDER REVIEW", "UNDER_REVIEW")
-    val requiresApproval = statusUpper in listOf("ASSIGNED", "IN_PROGRESS", "IN PROGRESS", "ON_HOLD", "ON HOLD")
+    val isCancelled = statusUpper == "CANCELLED"
+    val isCompleted = statusUpper == "COMPLETED"
+    val isActive = !isCancelled && !isCompleted
+
+    val canDirectlyCancel = isActive && statusUpper in listOf("SUBMITTED", "PENDING", "UNDER REVIEW", "UNDER_REVIEW")
+    val requiresApproval = isActive && statusUpper in listOf("ASSIGNED", "IN_PROGRESS", "IN PROGRESS", "ON_HOLD", "ON HOLD")
 
     if (showCancelDialog) {
         AlertDialog(
@@ -237,6 +242,30 @@ fun RequestDetailScreen(
             }
         }
 
+        // Cancelled Notice Card if Cancelled
+        if (isCancelled) {
+            FixTrackCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "🚫 Request Cancelled",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFC62828)
+                        )
+                    )
+                    Text(
+                        text = "This maintenance request was cancelled on ${dateFormat.format(Date(request.updatedAt))}. It remains saved in your request history for your records.",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = DarkText)
+                    )
+                }
+            }
+        }
+
         // Description Card
         FixTrackCard(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -328,48 +357,56 @@ fun RequestDetailScreen(
             }
         }
 
-        // Assigned Staff Card
-        FixTrackCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "Assigned maintenance staff",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = Espresso
+        // Assigned Staff Card if assigned and not cancelled
+        if (!request.assignedStaffId.isNullOrEmpty() && !isCancelled) {
+            FixTrackCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Assigned maintenance staff",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Espresso
+                        )
                     )
-                )
-                Text(
-                    text = "Jordan Lee",
-                    style = MaterialTheme.typography.bodyLarge.copy(color = DarkText, fontWeight = FontWeight.Bold)
-                )
-                Text(
-                    text = "Maintenance technician · Assigned 14 Nov",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = MutedText)
-                )
+                    Text(
+                        text = "Jordan Lee",
+                        style = MaterialTheme.typography.bodyLarge.copy(color = DarkText, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "Maintenance technician",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = MutedText)
+                    )
+                }
             }
         }
 
-        // Track Request Primary Action
-        PrimaryButton(
-            text = "Track request",
-            onClick = { onTrackRequestClick(request.requestId) }
-        )
-
-        // Cancel Request / Request Cancellation Secondary Action
-        if (canDirectlyCancel) {
-            SecondaryButton(
-                text = "Cancel Request",
-                onClick = { showCancelDialog = true }
+        // Actions
+        if (isActive) {
+            PrimaryButton(
+                text = "Track request",
+                onClick = { onTrackRequestClick(request.requestId) }
             )
-        } else if (requiresApproval) {
-            SecondaryButton(
-                text = "Request Cancellation",
-                onClick = { showApprovalNoticeDialog = true }
+
+            if (canDirectlyCancel) {
+                SecondaryButton(
+                    text = "Cancel Request",
+                    onClick = { showCancelDialog = true }
+                )
+            } else if (requiresApproval) {
+                SecondaryButton(
+                    text = "Request Cancellation",
+                    onClick = { showApprovalNoticeDialog = true }
+                )
+            }
+        } else if (isCancelled) {
+            OutlinedPrimaryButton(
+                text = "Return to Requests List",
+                onClick = onNavigateBack
             )
         }
     }

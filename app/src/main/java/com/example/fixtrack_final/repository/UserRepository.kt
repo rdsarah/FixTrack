@@ -17,7 +17,8 @@ interface UserRepository {
 
     suspend fun authenticateUser(
         email: String,
-        passwordRaw: String
+        passwordRaw: String,
+        requiredRole: String? = null
     ): Result<UserEntity>
 
     suspend fun updateUser(user: UserEntity): Result<Unit>

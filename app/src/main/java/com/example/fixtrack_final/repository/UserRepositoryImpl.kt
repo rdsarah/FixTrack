@@ -56,11 +56,17 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun authenticateUser(
         email: String,
-        passwordRaw: String
+        passwordRaw: String,
+        requiredRole: String?
     ): Result<UserEntity> {
         val normalizedEmail = email.trim().lowercase()
         val user = userDao.getUserByEmail(normalizedEmail)
             ?: return Result.failure(IllegalArgumentException("Invalid email or password."))
+
+        if (requiredRole != null && !user.role.equals(requiredRole, ignoreCase = true)) {
+            val roleLabel = if (requiredRole.equals("STAFF", ignoreCase = true)) "Maintenance staff" else "Resident"
+            return Result.failure(IllegalArgumentException("Access denied. $roleLabel account required."))
+        }
 
         val isPasswordValid = passwordHasher.verifyPassword(passwordRaw, user.passwordHash)
         return if (isPasswordValid) {

@@ -162,7 +162,11 @@ fun StaffCompleteTaskScreen(
 
                     PrimaryButton(
                         text = "Mark task as completed",
-                        onClick = onTaskCompleted
+                        onClick = {
+                            viewModel.completeTask(completionNotes, repairSummary) { success ->
+                                if (success) onTaskCompleted()
+                            }
+                        }
                     )
                 }
             }

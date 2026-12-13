@@ -4,10 +4,13 @@ import android.content.Context
 import androidx.room.Room
 import com.example.fixtrack_final.database.FixTrackDatabase
 import com.example.fixtrack_final.database.dao.MaintenanceRequestDao
+import com.example.fixtrack_final.database.dao.NotificationDao
 import com.example.fixtrack_final.database.dao.PropertyDao
 import com.example.fixtrack_final.database.dao.UserDao
 import com.example.fixtrack_final.repository.MaintenanceRequestRepository
 import com.example.fixtrack_final.repository.MaintenanceRequestRepositoryImpl
+import com.example.fixtrack_final.repository.NotificationRepository
+import com.example.fixtrack_final.repository.NotificationRepositoryImpl
 import com.example.fixtrack_final.repository.PropertyRepository
 import com.example.fixtrack_final.repository.PropertyRepositoryImpl
 import com.example.fixtrack_final.repository.UserRepository
@@ -34,7 +37,7 @@ object DatabaseModule {
             FixTrackDatabase::class.java,
             "fixtrack_database.db"
         )
-        .fallbackToDestructiveMigration()
+        .addMigrations(FixTrackDatabase.MIGRATION_1_2, FixTrackDatabase.MIGRATION_2_3)
         .build()
     }
 
@@ -51,6 +54,11 @@ object DatabaseModule {
     @Provides
     fun providePropertyDao(database: FixTrackDatabase): PropertyDao {
         return database.propertyDao()
+    }
+
+    @Provides
+    fun provideNotificationDao(database: FixTrackDatabase): NotificationDao {
+        return database.notificationDao()
     }
 }
 
@@ -75,4 +83,10 @@ abstract class RepositoryModule {
     abstract fun bindPropertyRepository(
         impl: PropertyRepositoryImpl
     ): PropertyRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(
+        impl: NotificationRepositoryImpl
+    ): NotificationRepository
 }

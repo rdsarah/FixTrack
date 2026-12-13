@@ -27,7 +27,7 @@ class UserPreferencesRepository @Inject constructor(
     }
 
     val userRoleFlow: Flow<String> = context.dataStore.data.map { preferences ->
-        preferences[USER_ROLE_KEY] ?: "TENANT"
+        preferences[USER_ROLE_KEY] ?: "RESIDENT"
     }
 
     val userIdFlow: Flow<String?> = context.dataStore.data.map { preferences ->
@@ -48,10 +48,11 @@ class UserPreferencesRepository @Inject constructor(
         }
     }
 
-    suspend fun saveUserSession(userId: String, email: String) {
+    suspend fun saveUserSession(userId: String, email: String, role: String) {
         context.dataStore.edit { mutablePreferences: MutablePreferences ->
             mutablePreferences.set(USER_ID_KEY, userId)
             mutablePreferences.set(USER_EMAIL_KEY, email)
+            mutablePreferences.set(USER_ROLE_KEY, role)
             mutablePreferences.set(IS_LOGGED_IN_KEY, "true")
         }
     }
