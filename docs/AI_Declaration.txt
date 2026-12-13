@@ -1,0 +1,75 @@
+============================================================
+           AI USAGE DECLARATION
+============================================================
+
+Name: Radita Sarah Khan
+Student ID: 23301403
+Assignment: FixTrack — Maintenance Management Android App
+Date: March 30, 2026
+
+------------------------------------------------------------
+1. AI TOOLS USED (check all that apply)
+------------------------------------------------------------
+[ ] None
+[X] ChatGPT
+[ ] GitHub Copilot
+[X] Google Gemini
+[ ] Claude
+[ ] Cursor
+[ ] Other: ________________
+
+------------------------------------------------------------
+2. PURPOSE OF AI USE (check all that apply)
+------------------------------------------------------------
+[X] Learning/understanding concepts
+[X] Debugging my code
+[X] Generating code snippets
+[X] Writing text content
+[X] Design/styling ideas
+[ ] Image generation
+[ ] Other: ________________
+
+------------------------------------------------------------
+3. DESCRIPTION OF AI USE
+------------------------------------------------------------
+Briefly describe what you used AI for and how:
+
+Google Gemini (via Android Studio IDE AI Agent) was used to assist in the architectural implementation, refactoring, and debugging of the FixTrack Android application. Specifically, AI assisted with:
+- Implementing role-based authentication and account isolation for Residents and Maintenance Staff.
+- Room database schema enhancement, entity updates, and database migrations (Migration 1->2 and 2->3).
+- Connecting Resident request submissions to Staff tasks via automatic workload load-balancing.
+- Creating reactive flows for shared Staff Portal workload screens (Dashboard, Tasks, History).
+- Implementing persistent resident notifications for completed maintenance tasks with duplicate prevention.
+- Writing automated JUnit test suites (Stage1DatabaseAndEntityTest, EndToEndIntegrationTest) to verify database persistence, queries, and role separation.
+
+ChatGPT was used for:
+- Planning and designing ideas in a neat manner.
+------------------------------------------------------------
+4. AI-ASSISTED SECTIONS
+------------------------------------------------------------
+List specific files/sections where AI helped significantly:
+
+File: MaintenanceRequestRepositoryImpl.kt Section: Automatic staff assignment & notification dispatch
+File: StaffDashboardViewModel.kt          Section: Workload metrics aggregation & 3-item recent activity
+File: StaffTasksViewModel.kt              Section: Active workload filtering (All Active, Pending, In Progress, On Hold)
+File: StaffHistoryViewModel.kt            Section: Completed work records logging and history queries
+File: RequestDetailViewModel.kt           Section: Status update, cancellation & task completion logic
+File: FixTrackDatabase.kt                 Section: Room migrations MIGRATION_1_2 and MIGRATION_2_3
+File: ResidentAlertsScreen.kt             Section: Notification display & read-status updates
+File: EndToEndIntegrationTest.kt          Section: End-to-end integration and isolation test suite
+
+------------------------------------------------------------
+5. DECLARATION
+------------------------------------------------------------
+I declare that:
+- This disclosure is complete and accurate
+- I understand all code in my submission
+- I can explain and modify my work if asked
+- I take full responsibility for my submission
+
+Signature: Student / Developer
+Date: March 30, 2026
+
+============================================================
+Save as: docs/AI_Declaration.txt
+============================================================
